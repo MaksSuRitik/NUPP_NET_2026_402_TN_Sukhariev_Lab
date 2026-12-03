@@ -1,0 +1,12 @@
+@model Library.Infrastructure.Models.AuthorModel
+@{ ViewData["Title"] = "Редагувати автора"; }
+<h2>Редагувати автора</h2>
+<form asp-action="Edit" class="col-md-6 mt-3">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ExternalId" />
+    <div class="mb-3"><label asp-for="FullName" class="form-label">Повне ім'я</label><input asp-for="FullName" class="form-control" required /></div>
+    <div class="mb-3"><label asp-for="Country" class="form-label">Країна</label><input asp-for="Country" class="form-control" required /></div>
+    <div class="mb-3"><label asp-for="BirthYear" class="form-label">Рік народження</label><input asp-for="BirthYear" type="number" class="form-control" required /></div>
+    <button type="submit" class="btn btn-primary">Оновити</button>
+    <a class="btn btn-secondary" asp-action="Index">Скасувати</a>
+</form>

@@ -1,0 +1,11 @@
+@model Library.Infrastructure.Models.PrintedBookModel
+@{ ViewData["Title"] = "Деталі"; }
+<h2>@Model.Title</h2>
+<dl class="row">
+    <dt class="col-sm-3">Автор</dt><dd class="col-sm-9">@Model.Author?.FullName</dd>
+    <dt class="col-sm-3">Рік</dt><dd class="col-sm-9">@Model.Year</dd>
+    <dt class="col-sm-3">Сторінок</dt><dd class="col-sm-9">@Model.PageCount</dd>
+    <dt class="col-sm-3">Обкладинка</dt><dd class="col-sm-9">@Model.CoverType</dd>
+    <dt class="col-sm-3">Полиця</dt><dd class="col-sm-9">@Model.ShelfNumber</dd>
+</dl>
+<a asp-action="Edit" asp-route-id="@Model.Id">Змінити</a> | <a asp-action="Index">Назад</a>
