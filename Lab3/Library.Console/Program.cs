@@ -3,6 +3,9 @@ using Library.Infrastructure;
 using Library.Infrastructure.Models;
 using Library.Infrastructure.Repositories;
 using Library.Infrastructure.Services;
+using Library.Nosql;
+using Library.Nosql.Repositories;
+using Library.Nosql.Services;
 using Microsoft.EntityFrameworkCore;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -182,3 +185,136 @@ foreach (var r in readersWithDetails)
 {
     Console.WriteLine($"  [1:1 + M:N] {r.FullName}, квиток {r.LibraryCard?.CardNumber}, книги: {string.Join(", ", r.Books.Select(b => b.Title))}");
 }
+
+// 8. Додаткове завдання: нереляційна БД LiteDB (Library.Nosql)
+Console.WriteLine();
+Console.WriteLine("============================================================");
+Console.WriteLine("8. Додаткове завдання: NoSQL база даних LiteDB (Library.Nosql)");
+Console.WriteLine("============================================================");
+
+using var nosqlContext = new LibraryNoSqlContext();
+nosqlContext.ClearAllCollections();
+Console.WriteLine($"Нереляційна БД (BSON): {Path.GetFileName(nosqlContext.DbPath)}");
+
+IRepository<AuthorModel> nosqlAuthorRepo = new NoSqlRepository<AuthorModel>(nosqlContext);
+IRepository<PrintedBookModel> nosqlPrintedRepo = new NoSqlRepository<PrintedBookModel>(nosqlContext);
+IRepository<EBookModel> nosqlEbookRepo = new NoSqlRepository<EBookModel>(nosqlContext);
+IRepository<ReaderModel> nosqlReaderRepo = new NoSqlRepository<ReaderModel>(nosqlContext);
+
+var nosqlAuthorService = new NoSqlCrudServiceAsync<AuthorModel>(nosqlAuthorRepo, nosqlContext);
+var nosqlPrintedService = new NoSqlCrudServiceAsync<PrintedBookModel>(nosqlPrintedRepo, nosqlContext);
+var nosqlEbookService = new NoSqlCrudServiceAsync<EBookModel>(nosqlEbookRepo, nosqlContext);
+var nosqlReaderService = new NoSqlCrudServiceAsync<ReaderModel>(nosqlReaderRepo, nosqlContext);
+
+var nShevchenko = new AuthorModel { FullName = "Тарас Шевченко", Country = "Україна", BirthYear = 1814 };
+var nUkrainka = new AuthorModel { FullName = "Леся Українка", Country = "Україна", BirthYear = 1871 };
+var nFranko = new AuthorModel { FullName = "Іван Франко", Country = "Україна", BirthYear = 1856 };
+
+await nosqlAuthorService.CreateAsync(nShevchenko);
+await nosqlAuthorService.CreateAsync(nUkrainka);
+await nosqlAuthorService.CreateAsync(nFranko);
+
+var nKobzar = new PrintedBookModel
+{
+    Title = "Кобзар",
+    Year = 2020,
+    PageCount = 320,
+    CoverType = "тверда",
+    ShelfNumber = "А-1",
+    AuthorId = nShevchenko.Id
+};
+var nLisova = new PrintedBookModel
+{
+    Title = "Лісова пісня",
+    Year = 2021,
+    PageCount = 160,
+    CoverType = "м'яка",
+    ShelfNumber = "А-2",
+    AuthorId = nUkrainka.Id
+};
+var nTempBook = new PrintedBookModel
+{
+    Title = "Тестова книга",
+    Year = 2024,
+    PageCount = 90,
+    CoverType = "м'яка",
+    ShelfNumber = "В-9",
+    AuthorId = nFranko.Id
+};
+var nZakhar = new EBookModel
+{
+    Title = "Захар Беркут",
+    Year = 2022,
+    Format = "PDF",
+    FileSizeMb = 2.5,
+    FileName = "zakhar_berkut.pdf",
+    AuthorId = nFranko.Id
+};
+var nBoyarynya = new EBookModel
+{
+    Title = "Бояриня",
+    Year = 2023,
+    Format = "EPUB",
+    FileSizeMb = 1.4,
+    FileName = "boyarynya.epub",
+    AuthorId = nUkrainka.Id
+};
+
+await nosqlPrintedService.CreateAsync(nKobzar);
+await nosqlPrintedService.CreateAsync(nLisova);
+await nosqlPrintedService.CreateAsync(nTempBook);
+await nosqlEbookService.CreateAsync(nZakhar);
+await nosqlEbookService.CreateAsync(nBoyarynya);
+
+// Update і Delete через NoSqlRepository
+nKobzar.ShelfNumber = "Б-3";
+await nosqlPrintedService.UpdateAsync(nKobzar);
+await nosqlPrintedService.RemoveAsync(nTempBook);
+
+// Читачі з вкладеними піддокументами LibraryCard і Books
+var nReader1 = new ReaderModel
+{
+    FullName = "Сухарєв Максим",
+    Phone = "+380671112233",
+    LibraryCard = new LibraryCardModel
+    {
+        CardNumber = "402TN-01",
+        IssuedAt = DateTime.Now,
+        IsActive = true
+    },
+    Books = new List<BookModel> { nKobzar, nZakhar }
+};
+var nReader2 = new ReaderModel
+{
+    FullName = "Коваленко Олег",
+    Phone = "+380504445566",
+    LibraryCard = new LibraryCardModel
+    {
+        CardNumber = "402TN-02",
+        IssuedAt = DateTime.Now,
+        IsActive = true
+    },
+    Books = new List<BookModel> { nLisova, nBoyarynya }
+};
+
+await nosqlReaderService.CreateAsync(nReader1);
+nReader1.LibraryCard!.Id = nReader1.Id;
+nReader1.LibraryCard.ReaderId = nReader1.Id;
+await nosqlReaderService.UpdateAsync(nReader1);
+
+await nosqlReaderService.CreateAsync(nReader2);
+nReader2.LibraryCard!.Id = nReader2.Id;
+nReader2.LibraryCard.ReaderId = nReader2.Id;
+await nosqlReaderService.UpdateAsync(nReader2);
+
+await nosqlReaderService.SaveAsync();
+
+var foundNoSqlByGuid = await nosqlPrintedService.ReadAsync(nKobzar.ExternalId);
+var foundNoSqlByInt = await nosqlPrintedService.ReadByIntIdAsync(nLisova.Id);
+Console.WriteLine($"Колекції у LiteDB: {string.Join(", ", nosqlContext.GetCollectionNames())}");
+Console.WriteLine($"Документів: authors={(await nosqlAuthorService.ReadAllAsync()).Count()}, printed_books={(await nosqlPrintedService.ReadAllAsync()).Count()}, ebooks={(await nosqlEbookService.ReadAllAsync()).Count()}, readers={(await nosqlReaderService.ReadAllAsync()).Count()}");
+Console.WriteLine($"Пошук за Guid: {foundNoSqlByGuid.Title}, оновлена полиця {foundNoSqlByGuid.ShelfNumber}");
+Console.WriteLine($"Пошук за int Id={nLisova.Id}: {foundNoSqlByInt.Title}, {foundNoSqlByInt.PageCount} стор.");
+Console.WriteLine("Приклад BSON-документа з колекції readers:");
+var sampleReaderDoc = nosqlContext.GetRawDocuments("readers").First();
+Console.WriteLine(LiteDB.JsonSerializer.Serialize(sampleReaderDoc, true));
