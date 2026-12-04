@@ -1,0 +1,15 @@
+@model Library.Infrastructure.Models.PrintedBookModel
+@{ ViewData["Title"] = "Змінити книгу"; }
+<h2>Змінити книгу</h2>
+<form asp-action="Edit" class="col-md-5">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ExternalId" />
+    <div class="mb-2"><label class="form-label">Назва</label><input asp-for="Title" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Автор</label><select asp-for="AuthorId" class="form-select" asp-items="ViewBag.AuthorId"></select></div>
+    <div class="mb-2"><label class="form-label">Рік</label><input asp-for="Year" type="number" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Сторінок</label><input asp-for="PageCount" type="number" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Обкладинка</label><input asp-for="CoverType" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Полиця</label><input asp-for="ShelfNumber" class="form-control" required /></div>
+    <button type="submit" class="btn btn-primary mt-2">Оновити</button>
+    <a class="btn btn-secondary mt-2" asp-action="Index">Назад</a>
+</form>

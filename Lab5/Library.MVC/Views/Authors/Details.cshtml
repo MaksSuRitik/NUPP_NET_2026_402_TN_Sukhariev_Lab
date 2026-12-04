@@ -1,0 +1,13 @@
+@model Library.Infrastructure.Models.AuthorModel
+@{ ViewData["Title"] = "Деталі автора"; }
+<h2>Деталі автора</h2>
+<dl class="row mt-3">
+    <dt class="col-sm-3">Id</dt><dd class="col-sm-9">@Model.Id</dd>
+    <dt class="col-sm-3">ExternalId</dt><dd class="col-sm-9"><code>@Model.ExternalId</code></dd>
+    <dt class="col-sm-3">Повне ім'я</dt><dd class="col-sm-9">@Model.FullName</dd>
+    <dt class="col-sm-3">Країна</dt><dd class="col-sm-9">@Model.Country</dd>
+    <dt class="col-sm-3">Рік народження</dt><dd class="col-sm-9">@Model.BirthYear</dd>
+    <dt class="col-sm-3">Книги (1:N)</dt><dd class="col-sm-9">@string.Join(", ", Model.Books.Select(b => b.Title))</dd>
+</dl>
+<a class="btn btn-warning" asp-action="Edit" asp-route-id="@Model.Id">Змінити</a>
+<a class="btn btn-secondary" asp-action="Index">Назад</a>
